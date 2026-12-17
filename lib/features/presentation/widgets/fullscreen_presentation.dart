@@ -9,6 +9,8 @@ import '../../../core/models/ai_models.dart';
 import '../../../core/models/slide_model.dart';
 import '../../../core/providers/ai_session_provider.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/providers/caption_provider.dart';
+import '../../../widgets/captions/caption_overlay.dart';
 import '../../../widgets/presentation/slide_image.dart';
 
 /// Shows the current slide over the whole screen. Works with a mirrored
@@ -16,8 +18,10 @@ import '../../../widgets/presentation/slide_image.dart';
 ///
 /// Only the slide is shown; short notices fade after a few seconds.
 ///
-/// Keys: arrows / space move, L starts or stops listening, Enter accepts
-/// a suggested slide, Esc leaves.
+/// Live captions, when on, are drawn over the slide.
+///
+/// Keys: arrows / space move, L starts or stops listening, C switches
+/// captions on or off, Enter accepts a suggested slide, Esc leaves.
 class FullscreenPresentation extends ConsumerStatefulWidget {
   final List<SlideModel> slides;
   final String? notice;
@@ -38,7 +42,7 @@ class _FullscreenPresentationState
   void initState() {
     super.initState();
     _setFullScreen(true);
-    _show(widget.notice ?? 'Presenting. L: listen  Esc: exit');
+    _show(widget.notice ?? 'Presenting. L: listen  C: captions  Esc: exit');
   }
 
   void _show(String text) {
@@ -85,9 +89,16 @@ class _FullscreenPresentationState
         : session.stop();
   }
 
+  void _toggleCaptions() {
+    final captions = ref.read(captionProvider.notifier);
+    captions.toggle();
+    setState(() => _show(ref.read(captionProvider).enabled ? 'Captions on' : 'Captions off'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final index = ref.watch(currentSlideIndexProvider).clamp(0, _last).toInt();
+    final captionFrame = ref.watch(captionFrameProvider);
     final slide = widget.slides[index];
     // Tell the presenter about listening changes without a permanent overlay.
     ref.listen(aiSessionProvider, (previous, next) {
@@ -117,6 +128,7 @@ class _FullscreenPresentationState
           const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _move(-1),
           const SingleActivator(LogicalKeyboardKey.pageUp): () => _move(-1),
           const SingleActivator(LogicalKeyboardKey.keyL): _toggleListening,
+          const SingleActivator(LogicalKeyboardKey.keyC): _toggleCaptions,
           const SingleActivator(LogicalKeyboardKey.enter): ref
               .read(aiSessionProvider.notifier)
               .acceptSuggestion,
@@ -133,6 +145,7 @@ class _FullscreenPresentationState
                   number: slide.number,
                 ),
               ),
+              Positioned.fill(child: CaptionOverlay(frame: captionFrame)),
               if (_toast != null)
                 Positioned(
                   left: 24,

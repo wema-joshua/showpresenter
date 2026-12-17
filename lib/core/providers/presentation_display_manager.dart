@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/caption_models.dart';
 import '../models/display_info.dart';
 import '../models/slide_model.dart';
 import '../services/display_logic.dart';
 import '../services/display_service.dart';
 import '../services/projector_channel.dart';
 import 'app_providers.dart';
+import 'caption_provider.dart';
 
 enum OutputMode { idle, external, primary }
 
@@ -42,11 +44,18 @@ class PresentationDisplayManager extends Notifier<PresentationOutput> {
   String? _preferredId;
   Timer? _monitor;
   bool _checking = false;
+  Timer? _captionTimer;
+  bool _captionDirty = false;
 
   @override
   PresentationOutput build() {
     ref.listen<int>(currentSlideIndexProvider, (_, _) => _pushSlide());
-    ref.onDispose(() => _monitor?.cancel());
+    // Captions are their own layer: they follow speech, not slides.
+    ref.listen<CaptionFrame>(captionFrameProvider, (_, _) => _queueCaption());
+    ref.onDispose(() {
+      _monitor?.cancel();
+      _captionTimer?.cancel();
+    });
     return const PresentationOutput();
   }
 
@@ -150,6 +159,7 @@ class PresentationDisplayManager extends Notifier<PresentationOutput> {
         if (state.blackout) {
           await ProjectorChannel.send(id, 'blackout', {'value': true});
         }
+        _sendCaption(); // a window that is opened or reopened mid-sentence catches up at once
         return null;
       }
     }
@@ -162,6 +172,28 @@ class PresentationDisplayManager extends Notifier<PresentationOutput> {
     if (id != null && _slides.isNotEmpty) {
       ProjectorChannel.send(id, 'updateSlide', _payload());
     }
+  }
+
+  /// Sends at once, then at most about every 60 ms, always ending on the
+  /// newest text, so fast provisional updates never queue up.
+  void _queueCaption() {
+    if (_windowId == null) return;
+    if (_captionTimer?.isActive ?? false) {
+      _captionDirty = true;
+      return;
+    }
+    _sendCaption();
+    _captionTimer = Timer(const Duration(milliseconds: 60), () {
+      if (!_captionDirty) return;
+      _captionDirty = false;
+      _sendCaption();
+    });
+  }
+
+  void _sendCaption() {
+    final id = _windowId;
+    if (id == null) return;
+    ProjectorChannel.send(id, 'updateCaption', ref.read(captionFrameProvider).toMessage());
   }
 
   Future<void> _closeWindow() async {

@@ -15,6 +15,7 @@ import '../../widgets/common/app_button.dart';
 import '../../widgets/common/confidence_ring.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/glass_card.dart';
+import '../captions/caption_controls_card.dart';
 
 /// The right-hand AI panel: mic + listening state, live transcript,
 /// current match with confidence + reasoning, suggested next slide,
@@ -102,6 +103,8 @@ class _AiAssistantPanelContentState
             ),
           const SizedBox(height: 16),
           _ControlsCard(listening: session.listening),
+          const SizedBox(height: 16),
+          const CaptionControlsCard(),
           if (widget.showActivity) ...[
             const SizedBox(height: 16),
             _ActivityCard(entries: session.activity),

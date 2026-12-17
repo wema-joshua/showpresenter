@@ -73,9 +73,16 @@ class AiSessionController extends Notifier<AiSessionState> {
   Timer? _retry;
   int? _aiTarget;
 
+  // Every recognised result is also published here, so features that need
+  // the speech (live captions, and later sign-language translation) can
+  // consume it without going through the transcript list shown in the panel.
+  final _transcripts = StreamController<TranscriptLine>.broadcast();
+  Stream<TranscriptLine> get transcripts => _transcripts.stream;
+
   @override
   AiSessionState build() {
     ref.onDispose(() {
+      _transcripts.close();
       _retry?.cancel();
       _sub?.cancel();
       _channel?.sink.close();
@@ -161,8 +168,16 @@ class AiSessionController extends Notifier<AiSessionState> {
       switch (json['type']) {
         case 'transcript':
           final line = TranscriptLine.fromJson(json['line'] as Map<String, dynamic>);
-          // Partial results reuse an id and replace the earlier text.
-          final lines = [...state.transcript.where((l) => l.id != line.id), line];
+          // A late provisional result must not replace a confirmed one.
+          final confirmedAlready = state.transcript.any((l) => l.id == line.id && l.isFinal);
+          if (confirmedAlready && !line.isFinal) break;
+          if (!_transcripts.isClosed) _transcripts.add(line);
+          // Partial results reuse an id and replace the earlier text; an empty
+          // one means the recogniser withdrew it.
+          final lines = [
+            ...state.transcript.where((l) => l.id != line.id),
+            if (line.text.isNotEmpty) line,
+          ];
           state = state.copyWith(
               transcript: lines.length > 50 ? lines.sublist(lines.length - 50) : lines);
         case 'slide_transition':
@@ -215,6 +230,10 @@ class AiSessionController extends Notifier<AiSessionState> {
   void resume() => _send({'type': 'control', 'action': 'resume'});
 
   void rebuildIndex() => _send({'type': 'control', 'action': 'rebuild_index'});
+
+  /// Show words as they are spoken (true) or only once each sentence ends.
+  /// Off uses noticeably less processor time.
+  void setCaptionInterim(bool value) => _send({'type': 'captions', 'interim': value});
 
   void manualOverride(int slideNumber) => _send({'type': 'override', 'slideNumber': slideNumber});
 

@@ -6,9 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/models/caption_models.dart';
+import '../../widgets/captions/caption_overlay.dart';
 import '../../widgets/presentation/slide_image.dart';
 
-/// The audience window: its own Flutter engine that shows only the slide.
+/// The audience window: its own Flutter engine that shows only the slide and,
+/// when switched on, live captions in a layer above it.
 /// It moves itself to the chosen display, goes full screen, then follows
 /// messages from the presentation display manager.
 ///
@@ -32,6 +35,7 @@ class _ProjectorWindowAppState extends State<ProjectorWindowApp> {
   late Map<String, dynamic> _slide = Map<String, dynamic>.from(
     widget.initialPayload['slide'] as Map? ?? const {},
   );
+  CaptionFrame _caption = const CaptionFrame();
   bool _blackout = false;
   bool _fullScreen = false;
   bool _controlsVisible = false;
@@ -164,6 +168,10 @@ class _ProjectorWindowAppState extends State<ProjectorWindowApp> {
         setState(
           () => _slide = Map<String, dynamic>.from(call.arguments as Map),
         );
+      case 'updateCaption':
+        // Separate from the slide, so a slide change never clears captions.
+        final frame = CaptionFrame.fromMessage(Map<String, dynamic>.from(call.arguments as Map));
+        setState(() => _caption = frame);
       case 'blackout':
         final args = Map<String, dynamic>.from(call.arguments as Map);
         setState(() => _blackout = args['value'] as bool? ?? false);
@@ -265,6 +273,7 @@ class _ProjectorWindowAppState extends State<ProjectorWindowApp> {
                       );
                     },
                   ),
+                  Positioned.fill(child: CaptionOverlay(frame: _caption)),
                   Positioned(top: 12, right: 12, child: _controlBar()),
                 ],
               ),

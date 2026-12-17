@@ -7,13 +7,24 @@ class TranscriptLine {
   final DateTime timestamp;
   final bool isFinal;
 
+  /// The backend's running number for results, used to ignore stale ones. 0 if unknown.
+  final int seq;
+
+  /// The text tidied for captions (capital letter, full stop); empty if the
+  /// backend sent none, in which case [text] is used.
+  final String caption;
+
   const TranscriptLine({
     required this.id,
     this.speaker = 'Presenter',
     required this.text,
     required this.timestamp,
     this.isFinal = true,
+    this.seq = 0,
+    this.caption = '',
   });
+
+  String get captionText => caption.isNotEmpty ? caption : text;
 
   factory TranscriptLine.fromJson(Map<String, dynamic> json) => TranscriptLine(
         id: json['id'] as String,
@@ -21,6 +32,8 @@ class TranscriptLine {
         text: json['text'] as String? ?? '',
         timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ?? DateTime.now(),
         isFinal: json['isFinal'] as bool? ?? true,
+        seq: (json['seq'] as num?)?.toInt() ?? 0,
+        caption: json['caption'] as String? ?? '',
       );
 }
 
