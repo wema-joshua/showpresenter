@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/models/ai_models.dart';
 import '../../core/theme/app_colors.dart';
 
@@ -14,7 +15,8 @@ class MicPulse extends StatefulWidget {
   State<MicPulse> createState() => _MicPulseState();
 }
 
-class _MicPulseState extends State<MicPulse> with SingleTickerProviderStateMixin {
+class _MicPulseState extends State<MicPulse>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1800),
@@ -27,18 +29,21 @@ class _MicPulseState extends State<MicPulse> with SingleTickerProviderStateMixin
   }
 
   Color get _color => switch (widget.state) {
-        ListeningState.listening => AppColors.primary,
-        ListeningState.analyzing => AppColors.accent,
-        ListeningState.paused => Colors.grey,
-        ListeningState.idle => Colors.grey,
-      };
+    ListeningState.listening => AppColors.primary,
+    ListeningState.analyzing => AppColors.accent,
+    ListeningState.paused => Colors.grey,
+    ListeningState.idle => Colors.grey,
+  };
 
-  IconData get _icon =>
-      widget.state == ListeningState.paused ? LucideIcons.micOff : LucideIcons.mic;
+  IconData get _icon => widget.state == ListeningState.paused
+      ? LucideIcons.micOff
+      : LucideIcons.mic;
 
   @override
   Widget build(BuildContext context) {
-    final active = widget.state == ListeningState.listening || widget.state == ListeningState.analyzing;
+    final active =
+        widget.state == ListeningState.listening ||
+        widget.state == ListeningState.analyzing;
 
     return SizedBox(
       width: widget.size,
@@ -55,8 +60,15 @@ class _MicPulseState extends State<MicPulse> with SingleTickerProviderStateMixin
               Container(
                 width: widget.size * 0.6,
                 height: widget.size * 0.6,
-                decoration: BoxDecoration(color: _color, shape: BoxShape.circle),
-                child: Icon(_icon, color: Colors.white, size: widget.size * 0.28),
+                decoration: BoxDecoration(
+                  color: _color,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _icon,
+                  color: Colors.white,
+                  size: widget.size * 0.28,
+                ),
               ),
             ],
           );
@@ -75,7 +87,10 @@ class _MicPulseState extends State<MicPulse> with SingleTickerProviderStateMixin
         height: widget.size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: _color.withOpacity(opacity), width: 2),
+          border: Border.all(
+            color: _color.withValues(alpha: opacity),
+            width: 2,
+          ),
         ),
       ),
     );

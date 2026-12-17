@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/app_theme.dart';
@@ -39,7 +40,9 @@ class AppDialog extends StatelessWidget {
         title: title,
         message: message,
         confirmLabel: confirmLabel,
-        confirmVariant: danger ? AppButtonVariant.danger : AppButtonVariant.primary,
+        confirmVariant: danger
+            ? AppButtonVariant.danger
+            : AppButtonVariant.primary,
         onConfirm: () => Navigator.of(context).pop(true),
       ),
     );
@@ -62,10 +65,13 @@ class AppDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+            Text(
+              title,
+              style: AppTextStyles.subheading(color: context.textPrimaryColor),
+            ),
             const SizedBox(height: 10),
             if (message != null) Text(message!, style: AppTextStyles.body()),
-            if (content != null) content!,
+            ?content,
             const SizedBox(height: 22),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -77,7 +83,11 @@ class AppDialog extends StatelessWidget {
                     onPressed: () => Navigator.of(context).pop(false),
                   ),
                 const SizedBox(width: 8),
-                AppButton(label: confirmLabel, variant: confirmVariant, onPressed: onConfirm),
+                AppButton(
+                  label: confirmLabel,
+                  variant: confirmVariant,
+                  onPressed: onConfirm,
+                ),
               ],
             ),
           ],

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/models/slide_model.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/app_theme.dart';
+import 'slide_image.dart';
 
 class SlideThumbnail extends StatefulWidget {
   final SlideModel slide;
@@ -27,12 +29,12 @@ class _SlideThumbnailState extends State<SlideThumbnail> {
   bool _hover = false;
 
   IconData get _layoutIcon => switch (widget.slide.layout) {
-        'title' => LucideIcons.type,
-        'chart' => LucideIcons.barChart3,
-        'quote' => LucideIcons.quote,
-        'image' => LucideIcons.image,
-        _ => LucideIcons.list,
-      };
+    'title' => LucideIcons.type,
+    'chart' => LucideIcons.barChart3,
+    'quote' => LucideIcons.quote,
+    'image' => LucideIcons.image,
+    _ => LucideIcons.list,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +51,16 @@ class _SlideThumbnailState extends State<SlideThumbnail> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.md),
             color: widget.isCurrent
-                ? Theme.of(context).colorScheme.primary.withOpacity(0.10)
-                : (_hover ? context.borderColor.withOpacity(0.25) : Colors.transparent),
+                ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.10)
+                : (_hover
+                      ? context.borderColor.withValues(alpha: 0.25)
+                      : Colors.transparent),
             border: Border.all(
               color: widget.isCurrent
                   ? Theme.of(context).colorScheme.primary
-                  : (widget.isAiSuggested ? s.accentColor.withOpacity(0.5) : context.borderColor),
+                  : (widget.isAiSuggested
+                        ? s.accentColor.withValues(alpha: 0.5)
+                        : context.borderColor),
               width: widget.isCurrent ? 1.6 : 1,
             ),
           ),
@@ -62,7 +68,12 @@ class _SlideThumbnailState extends State<SlideThumbnail> {
             children: [
               SizedBox(
                 width: 22,
-                child: Text('${s.number}', style: AppTextStyles.caption(color: context.textTertiaryColor)),
+                child: Text(
+                  '${s.number}',
+                  style: AppTextStyles.caption(
+                    color: context.textTertiaryColor,
+                  ),
+                ),
               ),
               const SizedBox(width: 6),
               AnimatedContainer(
@@ -73,7 +84,19 @@ class _SlideThumbnailState extends State<SlideThumbnail> {
                   color: s.accentColor,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: Icon(_layoutIcon, size: 16, color: Colors.white.withOpacity(0.85)),
+                clipBehavior: Clip.antiAlias,
+                child: s.thumbnailUrl != null
+                    ? SlideImage(
+                        url: s.thumbnailUrl,
+                        fit: BoxFit.cover,
+                        cacheWidth: 168,
+                        compact: true,
+                      )
+                    : Icon(
+                        _layoutIcon,
+                        size: 16,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -84,12 +107,17 @@ class _SlideThumbnailState extends State<SlideThumbnail> {
                       s.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyMedium(color: context.textPrimaryColor).copyWith(fontSize: 12.5),
+                      style: AppTextStyles.bodyMedium(
+                        color: context.textPrimaryColor,
+                      ).copyWith(fontSize: 12.5),
                     ),
                     if (widget.isAiSuggested)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Text('AI suggests next', style: AppTextStyles.caption(color: s.accentColor)),
+                        child: Text(
+                          'AI suggests next',
+                          style: AppTextStyles.caption(color: s.accentColor),
+                        ),
                       ),
                   ],
                 ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/providers/app_providers.dart';
+import '../../core/providers/settings_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/app_theme.dart';
@@ -52,9 +54,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Settings', style: AppTextStyles.displayMd(color: context.textPrimaryColor)),
+          Text(
+            'Settings',
+            style: AppTextStyles.displayMd(color: context.textPrimaryColor),
+          ),
           const SizedBox(height: 4),
-          Text('Configure Show to match how you present.', style: AppTextStyles.body()),
+          Text(
+            'Configure Show to match how you present.',
+            style: AppTextStyles.body(),
+          ),
           const SizedBox(height: 24),
           Expanded(
             child: Row(
@@ -64,37 +72,56 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   width: 220,
                   child: ListView(
                     children: _sections
-                        .map((s) => Padding(
-                              padding: const EdgeInsets.only(bottom: 4),
-                              child: Material(
-                                color: _section == s
-                                    ? AppColors.primary.withOpacity(0.10)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(AppRadius.md),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(AppRadius.md),
-                                  onTap: () => setState(() => _section = s),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                    child: Row(
-                                      children: [
-                                        Icon(_icons[s], size: 16,
-                                            color: _section == s ? AppColors.primary : context.textSecondaryColor),
-                                        const SizedBox(width: 10),
-                                        Text(s,
-                                            style: AppTextStyles.bodyMedium(
-                                                color: _section == s ? AppColors.primary : context.textSecondaryColor)),
-                                      ],
-                                    ),
+                        .map(
+                          (s) => Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Material(
+                              color: _section == s
+                                  ? AppColors.primary.withValues(alpha: 0.10)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
+                                onTap: () => setState(() => _section = s),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        _icons[s],
+                                        size: 16,
+                                        color: _section == s
+                                            ? AppColors.primary
+                                            : context.textSecondaryColor,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        s,
+                                        style: AppTextStyles.bodyMedium(
+                                          color: _section == s
+                                              ? AppColors.primary
+                                              : context.textSecondaryColor,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                            ))
+                            ),
+                          ),
+                        )
                         .toList(),
                   ),
                 ),
                 const SizedBox(width: 20),
-                Expanded(child: SingleChildScrollView(child: _sectionBody(_section))),
+                Expanded(
+                  child: SingleChildScrollView(child: _sectionBody(_section)),
+                ),
               ],
             ),
           ),
@@ -108,7 +135,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case 'Appearance':
         return _AppearanceSection();
       case 'AI':
-        return _AiSection();
+        return const _AiSection();
+      case 'Audio':
+        return const _AudioSection();
       default:
         return _GenericSection(title: section);
     }
@@ -127,7 +156,10 @@ class _SettingsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+          Text(
+            title,
+            style: AppTextStyles.subheading(color: context.textPrimaryColor),
+          ),
           const SizedBox(height: 16),
           ...children,
         ],
@@ -141,7 +173,11 @@ class _SettingsRow extends StatelessWidget {
   final String? description;
   final Widget trailing;
 
-  const _SettingsRow({required this.label, this.description, required this.trailing});
+  const _SettingsRow({
+    required this.label,
+    this.description,
+    required this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +189,12 @@ class _SettingsRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                Text(
+                  label,
+                  style: AppTextStyles.bodyMedium(
+                    color: context.textPrimaryColor,
+                  ),
+                ),
                 if (description != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -184,14 +225,17 @@ class _AppearanceSection extends ConsumerWidget {
               description: 'Switch between light and dark workspace themes.',
               trailing: Switch(
                 value: dark,
-                activeColor: AppColors.primary,
-                onChanged: (v) => ref.read(themeModeProvider.notifier).state = v,
+                activeThumbColor: AppColors.primary,
+                onChanged: (v) {
+                  ref.read(themeModeProvider.notifier).state = v;
+                  ref.read(settingsProvider.notifier).save('darkMode', v);
+                },
               ),
             ),
             const Divider(),
             _SettingsRow(
               label: 'Accent Color',
-              description: 'Orange is the default Show accent.',
+              description: 'Orange is the Show accent. Changing it is not available yet.',
               trailing: Row(
                 children: [
                   _swatch(AppColors.accent, true),
@@ -210,7 +254,7 @@ class _AppearanceSection extends ConsumerWidget {
           children: [
             _SettingsRow(
               label: 'Collapse sidebar by default',
-              trailing: Switch(value: false, onChanged: (_) {}, activeColor: AppColors.primary),
+              trailing: const _SettingSwitch('sidebarCollapsed'),
             ),
           ],
         ),
@@ -231,44 +275,144 @@ class _AppearanceSection extends ConsumerWidget {
   }
 }
 
-class _AiSection extends StatelessWidget {
+/// A switch bound to a saved boolean setting. Disabled until loaded.
+class _SettingSwitch extends ConsumerWidget {
+  final String name;
+  const _SettingSwitch(this.name);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider).value;
+    return Switch(
+      value: settings?[name] == true,
+      activeThumbColor: AppColors.primary,
+      onChanged: settings == null
+          ? null
+          : (v) => ref.read(settingsProvider.notifier).save(name, v),
+    );
+  }
+}
+
+class _ThresholdSlider extends ConsumerStatefulWidget {
+  const _ThresholdSlider();
+
+  @override
+  ConsumerState<_ThresholdSlider> createState() => _ThresholdSliderState();
+}
+
+class _ThresholdSliderState extends ConsumerState<_ThresholdSlider> {
+  double? _dragging;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final saved =
+        (ref.watch(settingsProvider).value?['confidenceThreshold'] as num?)
+            ?.toDouble();
+    final value = _dragging ?? saved ?? 0.5;
+    return Row(
+      children: [
+        Expanded(
+          child: Slider(
+            value: value,
+            min: 0.2,
+            max: 0.95,
+            activeColor: AppColors.primary,
+            onChanged: saved == null
+                ? null
+                : (v) => setState(() => _dragging = v),
+            onChangeEnd: (v) async {
+              await ref
+                  .read(settingsProvider.notifier)
+                  .save('confidenceThreshold', v);
+              if (mounted) setState(() => _dragging = null);
+            },
+          ),
+        ),
+        Text('${(value * 100).round()}%', style: AppTextStyles.caption()),
+      ],
+    );
+  }
+}
+
+class _AiSection extends StatelessWidget {
+  const _AiSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SettingsCard(
           title: 'Live Listening',
           children: [
             _SettingsRow(
-              label: 'Auto-start AI on presentation open',
-              trailing: Switch(value: true, onChanged: (_) {}, activeColor: AppColors.primary),
+              label: 'Switch slides automatically',
+              description: 'Applies the next time listening starts.',
+              trailing: _SettingSwitch('autoSwitch'),
             ),
-            const Divider(),
+            Divider(),
+            _SettingsRow(
+              label: 'Auto-start AI on presentation open',
+              trailing: _SettingSwitch('autoStartAi'),
+            ),
+            Divider(),
             _SettingsRow(
               label: 'Confidence threshold',
               description: 'Minimum confidence before auto-switching slides.',
-              trailing: SizedBox(
-                width: 140,
-                child: Slider(value: 0.75, onChanged: (_) {}, activeColor: AppColors.primary),
-              ),
+              trailing: SizedBox(width: 200, child: _ThresholdSlider()),
             ),
-            const Divider(),
+            Divider(),
             _SettingsRow(
               label: 'Manual confirmation before switching',
-              trailing: Switch(value: false, onChanged: (_) {}, activeColor: AppColors.primary),
+              trailing: _SettingSwitch('manualConfirmation'),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         _SettingsCard(
           title: 'Bible Verse Recognition',
           children: [
             _SettingsRow(
               label: 'Detect spoken scripture references',
-              trailing: Switch(value: true, onChanged: (_) {}, activeColor: AppColors.primary),
+              description: 'Not available in this version.',
+              trailing: Switch(value: false, onChanged: null),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+class _AudioSection extends ConsumerWidget {
+  const _AudioSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved =
+        ref.watch(settingsProvider).value?['microphone'] as String? ?? '';
+    final microphones = ref.watch(microphonesProvider);
+    return _SettingsCard(
+      title: 'Microphone',
+      children: [
+        microphones.when(
+          loading: () => const LinearProgressIndicator(),
+          error: (e, _) => Text('$e', style: AppTextStyles.body()),
+          data: (names) => DropdownButton<String>(
+            isExpanded: true,
+            value: names.contains(saved) ? saved : '',
+            items: [
+              const DropdownMenuItem(value: '', child: Text('System default')),
+              for (final n in names) DropdownMenuItem(value: n, child: Text(n)),
+            ],
+            onChanged: (v) =>
+                ref.read(settingsProvider.notifier).save('microphone', v ?? ''),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Applies the next time you open a presentation.',
+          style: AppTextStyles.caption(),
         ),
       ],
     );
@@ -284,15 +428,9 @@ class _GenericSection extends StatelessWidget {
     return _SettingsCard(
       title: title,
       children: [
-        _SettingsRow(
-          label: '$title preferences',
-          description: 'Mock settings for $title — wire up to real config in Phase 2.',
-          trailing: Switch(value: true, onChanged: (_) {}, activeColor: AppColors.primary),
-        ),
-        const Divider(),
-        _SettingsRow(
-          label: 'Additional option',
-          trailing: Switch(value: false, onChanged: (_) {}, activeColor: AppColors.primary),
+        Text(
+          'No $title settings in this version.',
+          style: AppTextStyles.body(),
         ),
       ],
     );

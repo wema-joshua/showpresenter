@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -51,20 +52,22 @@ class _AppButtonState extends State<AppButton> {
         border = Border.all(color: context.borderColor);
         break;
       case AppButtonVariant.ghost:
-        bg = _hover ? context.borderColor.withOpacity(0.4) : Colors.transparent;
+        bg = _hover
+            ? context.borderColor.withValues(alpha: 0.4)
+            : Colors.transparent;
         fg = context.textSecondaryColor;
         border = null;
         break;
       case AppButtonVariant.danger:
-        bg = AppColors.danger.withOpacity(_hover ? 1 : 0.92);
+        bg = AppColors.danger.withValues(alpha: _hover ? 1 : 0.92);
         fg = Colors.white;
         border = null;
         break;
     }
 
     if (disabled) {
-      bg = bg.withOpacity(0.5);
-      fg = fg.withOpacity(0.7);
+      bg = bg.withValues(alpha: 0.5);
+      fg = fg.withValues(alpha: 0.7);
     }
 
     return MouseRegion(
@@ -89,7 +92,10 @@ class _AppButtonState extends State<AppButton> {
                 color: bg,
                 borderRadius: BorderRadius.circular(AppRadius.md),
                 border: border,
-                boxShadow: widget.variant == AppButtonVariant.primary && !disabled && _hover
+                boxShadow:
+                    widget.variant == AppButtonVariant.primary &&
+                        !disabled &&
+                        _hover
                     ? AppShadows.glow(AppColors.primary)
                     : null,
               ),
@@ -100,11 +106,15 @@ class _AppButtonState extends State<AppButton> {
                     SizedBox(
                       width: 14,
                       height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
                     )
                   else if (widget.icon != null)
                     Icon(widget.icon, size: 16, color: fg),
-                  if (widget.icon != null || widget.loading) const SizedBox(width: 8),
+                  if (widget.icon != null || widget.loading)
+                    const SizedBox(width: 8),
                   Text(widget.label, style: AppTextStyles.button(color: fg)),
                 ],
               ),

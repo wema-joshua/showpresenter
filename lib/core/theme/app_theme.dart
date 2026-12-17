@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'app_colors.dart';
 import 'app_text_styles.dart';
 
@@ -18,7 +19,7 @@ class AppShadows {
 
   static List<BoxShadow> soft = [
     BoxShadow(
-      color: const Color(0xFF0F172A).withOpacity(0.06),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.06),
       blurRadius: 24,
       offset: const Offset(0, 8),
     ),
@@ -26,19 +27,19 @@ class AppShadows {
 
   static List<BoxShadow> softDark = [
     BoxShadow(
-      color: Colors.black.withOpacity(0.35),
+      color: Colors.black.withValues(alpha: 0.35),
       blurRadius: 24,
       offset: const Offset(0, 8),
     ),
   ];
 
   static List<BoxShadow> glow(Color color) => [
-        BoxShadow(
-          color: color.withOpacity(0.28),
-          blurRadius: 20,
-          offset: const Offset(0, 6),
-        ),
-      ];
+    BoxShadow(
+      color: color.withValues(alpha: 0.28),
+      blurRadius: 20,
+      offset: const Offset(0, 6),
+    ),
+  ];
 }
 
 class AppTheme {
@@ -109,6 +110,9 @@ class AppTheme {
       labelLarge: AppTextStyles.button(color: AppColors.textPrimaryDark),
       bodySmall: AppTextStyles.caption(color: AppColors.textTertiaryDark),
     ),
-    iconTheme: const IconThemeData(color: AppColors.textSecondaryDark, size: 20),
+    iconTheme: const IconThemeData(
+      color: AppColors.textSecondaryDark,
+      size: 20,
+    ),
   );
 }

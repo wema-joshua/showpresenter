@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -38,13 +39,17 @@ class _AppFloatingButtonState extends State<AppFloatingButton> {
           color: widget.color,
           shape: widget.label == null
               ? const CircleBorder()
-              : RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
           elevation: _hover ? 10 : 6,
-          shadowColor: widget.color.withOpacity(0.5),
+          shadowColor: widget.color.withValues(alpha: 0.5),
           child: InkWell(
             customBorder: widget.label == null
                 ? const CircleBorder()
-                : RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
+                : RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
             onTap: widget.onPressed,
             child: Padding(
               padding: widget.label == null
@@ -56,7 +61,13 @@ class _AppFloatingButtonState extends State<AppFloatingButton> {
                   Icon(widget.icon, color: Colors.white, size: 20),
                   if (widget.label != null) ...[
                     const SizedBox(width: 10),
-                    Text(widget.label!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                    Text(
+                      widget.label!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ],
               ),

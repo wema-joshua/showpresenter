@@ -1,55 +1,69 @@
 import 'dart:convert';
+
 import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:flutter/foundation.dart';
+
 import '../models/display_info.dart';
 
-/// Thin wrapper around `desktop_multi_window`'s [WindowController] API so
-/// nothing else in the app touches the plugin directly.
+/// Thin wrapper around `desktop_multi_window`. Only the presentation
+/// display manager uses it.
 ///
-/// Positioning is handled entirely by the projector window itself at
-/// startup — it reads the target display's bounds out of its own launch
-/// `arguments`, which are available the instant its engine boots, with no
-/// round-trip back to the main window. `invokeMethod` below is only ever
-/// used afterwards, for live slide/blackout updates and to ask the
-/// projector to close itself, once we're sure its handler is registered.
+/// The projector positions itself from its launch arguments; afterwards
+/// it receives slide, blackout and close messages.
 class ProjectorChannel {
   ProjectorChannel._();
 
-  static Future<String> openOnDisplay(
+  static Future<String> open(
     DisplayInfo display,
-    Map<String, dynamic> initialSlidePayload,
+    Map<String, dynamic> slide,
   ) async {
-    final launchPayload = {
-      'displayX': display.bounds.left,
-      'displayY': display.bounds.top,
-      'displayWidth': display.bounds.width,
-      'displayHeight': display.bounds.height,
-      'slide': initialSlidePayload,
-    };
-
     final controller = await WindowController.create(
       WindowConfiguration(
         hiddenAtLaunch: true,
-        arguments: jsonEncode(launchPayload),
+        arguments: jsonEncode({
+          'displayX': display.bounds.left,
+          'displayY': display.bounds.top,
+          'displayWidth': display.bounds.width,
+          'displayHeight': display.bounds.height,
+          'slide': slide,
+        }),
       ),
     );
     return controller.windowId;
   }
 
-  static Future<void> sendSlideUpdate(String windowId, Map<String, dynamic> payload) async {
+  /// Makes the hidden window visible using the plugin's own native call,
+  /// which does not depend on window_manager working inside the sub-window.
+  static Future<void> show(String windowId) async {
     try {
-      await WindowController.fromWindowId(windowId).invokeMethod('updateSlide', payload);
-    } catch (_) {}
+      await WindowController.fromWindowId(windowId).show();
+    } catch (e) {
+      debugPrint('Projector show failed: $e');
+    }
   }
 
-  static Future<void> sendBlackout(String windowId, bool blackout) async {
+  /// False if the window did not receive the message.
+  static Future<bool> send(
+    String windowId,
+    String method, [
+    Map<String, dynamic>? args,
+  ]) async {
     try {
-      await WindowController.fromWindowId(windowId).invokeMethod('blackout', {'value': blackout});
-    } catch (_) {}
+      await WindowController.fromWindowId(windowId).invokeMethod(method, args);
+      return true;
+    } catch (e) {
+      debugPrint('Projector $method failed: $e');
+      return false;
+    }
   }
 
-  static Future<void> close(String windowId) async {
+  /// Whether the window still exists (the user may have closed it).
+  static Future<bool> exists(String windowId) async {
     try {
-      await WindowController.fromWindowId(windowId).invokeMethod('closeSelf');
-    } catch (_) {}
+      final all = await WindowController.getAll();
+      return all.any((w) => w.windowId == windowId);
+    } catch (_) {
+      return true; // unknown: do not tear down a window that may be fine
+    }
   }
 }

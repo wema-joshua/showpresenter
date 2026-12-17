@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/extensions/formatting_extensions.dart';
 import '../../core/models/ai_models.dart';
@@ -33,13 +34,24 @@ class AiAssistantPanelContent extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<AiAssistantPanelContent> createState() => _AiAssistantPanelContentState();
+  ConsumerState<AiAssistantPanelContent> createState() =>
+      _AiAssistantPanelContentState();
 }
 
-class _AiAssistantPanelContentState extends ConsumerState<AiAssistantPanelContent> {
+class _AiAssistantPanelContentState
+    extends ConsumerState<AiAssistantPanelContent> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(aiSessionProvider.notifier).connect(widget.presentationId);
+    });
+  }
+
+  @override
+  void didUpdateWidget(AiAssistantPanelContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.presentationId == widget.presentationId) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(aiSessionProvider.notifier).connect(widget.presentationId);
     });
@@ -54,10 +66,28 @@ class _AiAssistantPanelContentState extends ConsumerState<AiAssistantPanelConten
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!session.connected && session.error != null) _ConnectionErrorCard(error: session.error!),
-          _ListeningCard(listening: session.listening, connected: session.connected),
+          if (session.error != null)
+            _ConnectionErrorCard(error: session.error!),
+          if (session.pendingSlide != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: AppButton(
+                label: 'Switch to slide ${session.pendingSlide}',
+                icon: LucideIcons.arrowRight,
+                onPressed: ref
+                    .read(aiSessionProvider.notifier)
+                    .acceptSuggestion,
+              ),
+            ),
+          _ListeningCard(
+            listening: session.listening,
+            connected: session.connected,
+          ),
           const SizedBox(height: 16),
-          _TranscriptCard(lines: session.transcript, listening: session.listening),
+          _TranscriptCard(
+            lines: session.transcript,
+            listening: session.listening,
+          ),
           const SizedBox(height: 16),
           if (session.insight != null)
             _InsightCard(insight: session.insight!)
@@ -92,13 +122,20 @@ class _ConnectionErrorCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 16),
       child: GlassCard(
         padding: const EdgeInsets.all(14),
-        border: Border.all(color: AppColors.danger.withOpacity(0.4)),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
         child: Row(
           children: [
-            const Icon(LucideIcons.alertTriangle, size: 16, color: AppColors.danger),
+            const Icon(
+              LucideIcons.alertTriangle,
+              size: 16,
+              color: AppColors.danger,
+            ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(error, style: AppTextStyles.caption(color: AppColors.danger)),
+              child: Text(
+                error,
+                style: AppTextStyles.caption(color: AppColors.danger),
+              ),
             ),
           ],
         ),
@@ -130,7 +167,10 @@ class _ListeningCard extends StatelessWidget {
         children: [
           MicPulse(state: listening),
           const SizedBox(height: 14),
-          Text(_label, style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+          Text(
+            _label,
+            style: AppTextStyles.subheading(color: context.textPrimaryColor),
+          ),
           const SizedBox(height: 4),
           Text(
             connected ? 'Session connected' : 'Waiting for backend connection',
@@ -156,11 +196,21 @@ class _TranscriptCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.fileAudio, size: 15, color: context.textTertiaryColor),
+              Icon(
+                LucideIcons.fileAudio,
+                size: 15,
+                color: context.textTertiaryColor,
+              ),
               const SizedBox(width: 6),
-              Text('Live Transcript', style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+              Text(
+                'Live Transcript',
+                style: AppTextStyles.subheading(
+                  color: context.textPrimaryColor,
+                ),
+              ),
               const Spacer(),
-              if (listening == ListeningState.analyzing) const TypingIndicator(),
+              if (listening == ListeningState.analyzing)
+                const TypingIndicator(),
             ],
           ),
           const Divider(height: 20),
@@ -178,7 +228,10 @@ class _TranscriptCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (int i = 0; i < lines.length; i++)
-                      TranscriptBubble(line: lines[i], isLatest: i == lines.length - 1),
+                      TranscriptBubble(
+                        line: lines[i],
+                        isLatest: i == lines.length - 1,
+                      ),
                   ],
                 ),
               ),
@@ -202,9 +255,18 @@ class _InsightCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.brainCircuit, size: 15, color: context.textTertiaryColor),
+              Icon(
+                LucideIcons.brainCircuit,
+                size: 15,
+                color: context.textTertiaryColor,
+              ),
               const SizedBox(width: 6),
-              Text('AI Reasoning', style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+              Text(
+                'AI Reasoning',
+                style: AppTextStyles.subheading(
+                  color: context.textPrimaryColor,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -217,12 +279,20 @@ class _InsightCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Detected Topic', style: AppTextStyles.caption()),
-                    Text(insight.detectedTopic,
-                        style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                    Text(
+                      insight.detectedTopic,
+                      style: AppTextStyles.bodyMedium(
+                        color: context.textPrimaryColor,
+                      ),
+                    ),
                     const SizedBox(height: 8),
-                    Text('Current Slide', style: AppTextStyles.caption()),
-                    Text('Slide ${insight.matchedSlideNumber} · ${insight.matchedSlideTitle}',
-                        style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                    Text('Best match', style: AppTextStyles.caption()),
+                    Text(
+                      'Slide ${insight.matchedSlideNumber} · ${insight.matchedSlideTitle}',
+                      style: AppTextStyles.bodyMedium(
+                        color: context.textPrimaryColor,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -236,14 +306,22 @@ class _InsightCard extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: insight.matchedKeywords
-                  .map((k) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.10),
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                        ),
-                        child: Text(k, style: AppTextStyles.caption(color: AppColors.primary)),
-                      ))
+                  .map(
+                    (k) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        k,
+                        style: AppTextStyles.caption(color: AppColors.primary),
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
           ],
@@ -252,13 +330,19 @@ class _InsightCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.accent.withOpacity(0.08),
+                color: AppColors.accent.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.accent.withOpacity(0.3)),
+                border: Border.all(
+                  color: AppColors.accent.withValues(alpha: 0.3),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.lightbulb, size: 16, color: AppColors.accent),
+                  const Icon(
+                    LucideIcons.lightbulb,
+                    size: 16,
+                    color: AppColors.accent,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -266,12 +350,17 @@ class _InsightCard extends StatelessWidget {
                       children: [
                         Text(
                           'Next likely: Slide ${insight.suggestedNextSlideNumber} — ${insight.suggestedNextSlideTitle}',
-                          style: AppTextStyles.bodyMedium(color: context.textPrimaryColor).copyWith(fontSize: 12.5),
+                          style: AppTextStyles.bodyMedium(
+                            color: context.textPrimaryColor,
+                          ).copyWith(fontSize: 12.5),
                         ),
                         if (insight.suggestedNextReason.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text(insight.suggestedNextReason, style: AppTextStyles.caption()),
+                            child: Text(
+                              insight.suggestedNextReason,
+                              style: AppTextStyles.caption(),
+                            ),
                           ),
                       ],
                     ),
@@ -293,14 +382,19 @@ class _ControlsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(aiSessionProvider.notifier);
-    final isActive = listening == ListeningState.listening || listening == ListeningState.analyzing;
+    final isActive =
+        listening == ListeningState.listening ||
+        listening == ListeningState.analyzing;
 
     return GlassCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('AI Controls', style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+          Text(
+            'AI Controls',
+            style: AppTextStyles.subheading(color: context.textPrimaryColor),
+          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -309,17 +403,23 @@ class _ControlsCard extends ConsumerWidget {
               AppButton(
                 label: isActive ? 'Stop Listening' : 'Start Listening',
                 icon: isActive ? LucideIcons.micOff : LucideIcons.mic,
-                variant: isActive ? AppButtonVariant.danger : AppButtonVariant.primary,
+                variant: isActive
+                    ? AppButtonVariant.danger
+                    : AppButtonVariant.primary,
                 compact: true,
                 onPressed: isActive ? controller.stop : controller.start,
               ),
               AppButton(
                 label: listening == ListeningState.paused ? 'Resume' : 'Pause',
-                icon: listening == ListeningState.paused ? LucideIcons.play : LucideIcons.pause,
+                icon: listening == ListeningState.paused
+                    ? LucideIcons.play
+                    : LucideIcons.pause,
                 variant: AppButtonVariant.secondary,
                 compact: true,
                 onPressed: isActive || listening == ListeningState.paused
-                    ? (listening == ListeningState.paused ? controller.resume : controller.pause)
+                    ? (listening == ListeningState.paused
+                          ? controller.resume
+                          : controller.pause)
                     : null,
               ),
               AppButton(
@@ -342,13 +442,13 @@ class _ActivityCard extends StatelessWidget {
   const _ActivityCard({required this.entries});
 
   IconData _iconFor(ActivityType t) => switch (t) {
-        ActivityType.slideSwitch => LucideIcons.arrowRightLeft,
-        ActivityType.aiMatch => LucideIcons.sparkles,
-        ActivityType.upload => LucideIcons.uploadCloud,
-        ActivityType.cloudSync => LucideIcons.cloud,
-        ActivityType.session => LucideIcons.play,
-        ActivityType.override => LucideIcons.handMetal,
-      };
+    ActivityType.slideSwitch => LucideIcons.arrowRightLeft,
+    ActivityType.aiMatch => LucideIcons.sparkles,
+    ActivityType.upload => LucideIcons.uploadCloud,
+    ActivityType.cloudSync => LucideIcons.cloud,
+    ActivityType.session => LucideIcons.play,
+    ActivityType.override => LucideIcons.handMetal,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -357,7 +457,10 @@ class _ActivityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Recent Activity', style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+          Text(
+            'Recent Activity',
+            style: AppTextStyles.subheading(color: context.textPrimaryColor),
+          ),
           const SizedBox(height: 12),
           if (entries.isEmpty)
             Text('No activity yet this session.', style: AppTextStyles.body())
@@ -371,21 +474,31 @@ class _ActivityCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.10),
+                        color: AppColors.primary.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(_iconFor(e.type), size: 13, color: AppColors.primary),
+                      child: Icon(
+                        _iconFor(e.type),
+                        size: 13,
+                        color: AppColors.primary,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e.label,
-                              style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)
-                                  .copyWith(fontSize: 12.5)),
+                          Text(
+                            e.label,
+                            style: AppTextStyles.bodyMedium(
+                              color: context.textPrimaryColor,
+                            ).copyWith(fontSize: 12.5),
+                          ),
                           Text(e.detail, style: AppTextStyles.caption()),
-                          Text(e.timestamp.toRelativeLabel(), style: AppTextStyles.caption()),
+                          Text(
+                            e.timestamp.toRelativeLabel(),
+                            style: AppTextStyles.caption(),
+                          ),
                         ],
                       ),
                     ),

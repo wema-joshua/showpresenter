@@ -1,5 +1,7 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -33,10 +35,11 @@ class GlassCard extends StatelessWidget {
     final content = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: surface.withOpacity(blur ? 0.72 : 1),
+        color: surface.withValues(alpha: blur ? 0.72 : 1),
         borderRadius: BorderRadius.circular(radius),
         border: border ?? Border.all(color: context.borderColor, width: 1),
-        boxShadow: shadow ?? (context.isDark ? AppShadows.softDark : AppShadows.soft),
+        boxShadow:
+            shadow ?? (context.isDark ? AppShadows.softDark : AppShadows.soft),
       ),
       child: child,
     );
@@ -59,7 +62,7 @@ class GlassCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(radius),
         onTap: onTap,
-        hoverColor: surface.withOpacity(0.04),
+        hoverColor: surface.withValues(alpha: 0.04),
         child: wrapped,
       ),
     );

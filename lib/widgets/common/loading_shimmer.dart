@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/extensions/context_extensions.dart';
 
 /// A lightweight shimmer built from an AnimatedBuilder + gradient sweep —
@@ -19,7 +20,8 @@ class LoadingShimmer extends StatefulWidget {
   State<LoadingShimmer> createState() => _LoadingShimmerState();
 }
 
-class _LoadingShimmerState extends State<LoadingShimmer> with SingleTickerProviderStateMixin {
+class _LoadingShimmerState extends State<LoadingShimmer>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),
@@ -33,8 +35,8 @@ class _LoadingShimmerState extends State<LoadingShimmer> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final base = context.borderColor.withOpacity(0.5);
-    final highlight = context.borderColor.withOpacity(0.15);
+    final base = context.borderColor.withValues(alpha: 0.5);
+    final highlight = context.borderColor.withValues(alpha: 0.15);
 
     return AnimatedBuilder(
       animation: _controller,

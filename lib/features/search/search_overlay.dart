@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_colors.dart';
@@ -16,7 +17,7 @@ class SearchOverlay extends ConsumerStatefulWidget {
   static void show(BuildContext context) {
     showDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.35),
+      barrierColor: Colors.black.withValues(alpha: 0.35),
       builder: (_) => const SearchOverlay(),
     );
   }
@@ -35,11 +36,19 @@ class _SearchOverlayState extends ConsumerState<SearchOverlay> {
     final templates = ref.watch(templatesProvider).value ?? const [];
 
     final matchedPresentations = presentations
-        .where((p) => _query.isEmpty || p.title.toLowerCase().contains(_query.toLowerCase()))
+        .where(
+          (p) =>
+              _query.isEmpty ||
+              p.title.toLowerCase().contains(_query.toLowerCase()),
+        )
         .take(4)
         .toList();
     final matchedTemplates = templates
-        .where((t) => _query.isEmpty || t.name.toLowerCase().contains(_query.toLowerCase()))
+        .where(
+          (t) =>
+              _query.isEmpty ||
+              t.name.toLowerCase().contains(_query.toLowerCase()),
+        )
         .take(3)
         .toList();
 
@@ -63,7 +72,11 @@ class _SearchOverlayState extends ConsumerState<SearchOverlay> {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Icon(LucideIcons.search, size: 18, color: context.textTertiaryColor),
+                  Icon(
+                    LucideIcons.search,
+                    size: 18,
+                    color: context.textTertiaryColor,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
@@ -72,7 +85,8 @@ class _SearchOverlayState extends ConsumerState<SearchOverlay> {
                       onChanged: (v) => setState(() => _query = v),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
-                        hintText: 'Search presentations, slides, templates, history…',
+                        hintText:
+                            'Search presentations, slides, templates, history…',
                       ),
                     ),
                   ),
@@ -115,7 +129,10 @@ class _SearchOverlayState extends ConsumerState<SearchOverlay> {
                   if (matchedPresentations.isEmpty && matchedTemplates.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(24),
-                      child: Text('No results for "$_query"', style: AppTextStyles.body()),
+                      child: Text(
+                        'No results for "$_query"',
+                        style: AppTextStyles.body(),
+                      ),
                     ),
                 ],
               ),
@@ -127,9 +144,9 @@ class _SearchOverlayState extends ConsumerState<SearchOverlay> {
   }
 
   Widget _sectionLabel(BuildContext context, String label) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-        child: Text(label, style: AppTextStyles.overline()),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+    child: Text(label, style: AppTextStyles.overline()),
+  );
 
   Widget _resultTile({
     required IconData icon,
@@ -137,14 +154,19 @@ class _SearchOverlayState extends ConsumerState<SearchOverlay> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Builder(builder: (context) {
-      return ListTile(
-        dense: true,
-        leading: Icon(icon, size: 16, color: AppColors.primary),
-        title: Text(title, style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
-        subtitle: Text(subtitle, style: AppTextStyles.caption()),
-        onTap: onTap,
-      );
-    });
+    return Builder(
+      builder: (context) {
+        return ListTile(
+          dense: true,
+          leading: Icon(icon, size: 16, color: AppColors.primary),
+          title: Text(
+            title,
+            style: AppTextStyles.bodyMedium(color: context.textPrimaryColor),
+          ),
+          subtitle: Text(subtitle, style: AppTextStyles.caption()),
+          onTap: onTap,
+        );
+      },
+    );
   }
 }

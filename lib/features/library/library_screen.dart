@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/extensions/formatting_extensions.dart';
 import '../../core/models/misc_models.dart';
@@ -46,13 +47,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Library', style: AppTextStyles.displayMd(color: context.textPrimaryColor)),
+              Text(
+                'Library',
+                style: AppTextStyles.displayMd(color: context.textPrimaryColor),
+              ),
               if (_tab != LibraryTab.templates)
                 Row(
                   children: [
-                    _viewToggle(LucideIcons.layoutGrid, _gridView, () => setState(() => _gridView = true)),
+                    _viewToggle(
+                      LucideIcons.layoutGrid,
+                      _gridView,
+                      () => setState(() => _gridView = true),
+                    ),
                     const SizedBox(width: 6),
-                    _viewToggle(LucideIcons.list, !_gridView, () => setState(() => _gridView = false)),
+                    _viewToggle(
+                      LucideIcons.list,
+                      !_gridView,
+                      () => setState(() => _gridView = false),
+                    ),
                   ],
                 ),
             ],
@@ -60,14 +72,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           const SizedBox(height: 16),
           Row(
             children: LibraryTab.values
-                .map((t) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _TabChip(
-                        label: _tabLabels[t]!,
-                        selected: _tab == t,
-                        onTap: () => setState(() => _tab = t),
-                      ),
-                    ))
+                .map(
+                  (t) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _TabChip(
+                      label: _tabLabels[t]!,
+                      selected: _tab == t,
+                      onTap: () => setState(() => _tab = t),
+                    ),
+                  ),
+                )
                 .toList(),
           ),
           const SizedBox(height: 20),
@@ -79,14 +93,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   Widget _viewToggle(IconData icon, bool selected, VoidCallback onTap) {
     return Material(
-      color: selected ? AppColors.primary.withOpacity(0.10) : Colors.transparent,
+      color: selected
+          ? AppColors.primary.withValues(alpha: 0.10)
+          : Colors.transparent,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Icon(icon, size: 17, color: selected ? AppColors.primary : context.textTertiaryColor),
+          child: Icon(
+            icon,
+            size: 17,
+            color: selected ? AppColors.primary : context.textTertiaryColor,
+          ),
         ),
       ),
     );
@@ -95,11 +115,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget _buildTabContent() {
     switch (_tab) {
       case LibraryTab.presentations:
-        return ref.watch(presentationsProvider).when(
+        return ref
+            .watch(presentationsProvider)
+            .when(
               loading: () => _presentationsSkeleton(),
               error: (e, _) => _SectionError(
                 message: '$e',
-                onRetry: () => ref.read(presentationsProvider.notifier).refresh(),
+                onRetry: () =>
+                    ref.read(presentationsProvider.notifier).refresh(),
               ),
               data: (items) {
                 if (items.isEmpty) {
@@ -115,59 +138,85 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               },
             );
       case LibraryTab.templates:
-        return ref.watch(templatesProvider).when(
+        return ref
+            .watch(templatesProvider)
+            .when(
               loading: () => _templatesSkeleton(),
-              error: (e, _) => _SectionError(message: '$e', onRetry: () => ref.invalidate(templatesProvider)),
+              error: (e, _) => _SectionError(
+                message: '$e',
+                onRetry: () => ref.invalidate(templatesProvider),
+              ),
               data: (items) => items.isEmpty
-                  ? Center(child: Text('No templates yet.', style: AppTextStyles.body()))
+                  ? Center(
+                      child: Text(
+                        'No templates yet.',
+                        style: AppTextStyles.body(),
+                      ),
+                    )
                   : _templatesGrid(items),
             );
       case LibraryTab.history:
-        return ref.watch(presentationsProvider).when(
+        return ref
+            .watch(presentationsProvider)
+            .when(
               loading: () => _presentationsSkeleton(),
               error: (e, _) => _SectionError(
                 message: '$e',
-                onRetry: () => ref.read(presentationsProvider.notifier).refresh(),
+                onRetry: () =>
+                    ref.read(presentationsProvider.notifier).refresh(),
               ),
               data: (items) => items.isEmpty
-                  ? Center(child: Text('No history yet.', style: AppTextStyles.body()))
+                  ? Center(
+                      child: Text(
+                        'No history yet.',
+                        style: AppTextStyles.body(),
+                      ),
+                    )
                   : _historyList(items),
             );
       case LibraryTab.cloud:
-        return ref.watch(presentationsProvider).when(
+        return ref
+            .watch(presentationsProvider)
+            .when(
               loading: () => _presentationsSkeleton(),
               error: (e, _) => _SectionError(
                 message: '$e',
-                onRetry: () => ref.read(presentationsProvider.notifier).refresh(),
+                onRetry: () =>
+                    ref.read(presentationsProvider.notifier).refresh(),
               ),
               data: (items) => items.isEmpty
-                  ? Center(child: Text('Nothing to sync yet.', style: AppTextStyles.body()))
+                  ? Center(
+                      child: Text(
+                        'Nothing to sync yet.',
+                        style: AppTextStyles.body(),
+                      ),
+                    )
                   : _cloudList(items),
             );
     }
   }
 
   Widget _presentationsSkeleton() => GridView.builder(
-        itemCount: 6,
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 260,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 0.82,
-        ),
-        itemBuilder: (context, i) => const PresentationCardSkeleton(),
-      );
+    itemCount: 6,
+    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 260,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
+      childAspectRatio: 0.82,
+    ),
+    itemBuilder: (context, i) => const PresentationCardSkeleton(),
+  );
 
   Widget _templatesSkeleton() => GridView.builder(
-        itemCount: 6,
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 240,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 16,
-          childAspectRatio: 0.95,
-        ),
-        itemBuilder: (context, i) => const PresentationCardSkeleton(),
-      );
+    itemCount: 6,
+    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 240,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 16,
+      childAspectRatio: 0.95,
+    ),
+    itemBuilder: (context, i) => const PresentationCardSkeleton(),
+  );
 
   Widget _grid(List<PresentationModel> items) {
     return GridView.builder(
@@ -194,7 +243,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget _list(List<PresentationModel> items) {
     return ListView.separated(
       itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) => PresentationCard(
         presentation: items[i],
         listView: true,
@@ -230,25 +279,41 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 height: 100,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [t.accentColor, t.accentColor.withOpacity(0.6)],
+                    colors: [
+                      t.accentColor,
+                      t.accentColor.withValues(alpha: 0.6),
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(LucideIcons.layoutTemplate, color: Colors.white.withOpacity(0.85), size: 30),
+                child: Icon(
+                  LucideIcons.layoutTemplate,
+                  color: Colors.white.withValues(alpha: 0.85),
+                  size: 30,
+                ),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                    child: Text(t.name, style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                    child: Text(
+                      t.name,
+                      style: AppTextStyles.bodyMedium(
+                        color: context.textPrimaryColor,
+                      ),
+                    ),
                   ),
-                  if (t.isPremium) Icon(LucideIcons.gem, size: 14, color: AppColors.accent),
+                  if (t.isPremium)
+                    Icon(LucideIcons.gem, size: 14, color: AppColors.accent),
                 ],
               ),
               const SizedBox(height: 4),
-              Text('${t.category} · ${t.slideCount} slides', style: AppTextStyles.caption()),
+              Text(
+                '${t.category} · ${t.slideCount} slides',
+                style: AppTextStyles.caption(),
+              ),
             ],
           ),
         );
@@ -257,22 +322,35 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Widget _historyList(List<PresentationModel> items) {
-    final sorted = [...items]..sort((a, b) => b.lastOpened.compareTo(a.lastOpened));
+    final sorted = [...items]
+      ..sort((a, b) => b.lastOpened.compareTo(a.lastOpened));
     return ListView.separated(
       itemCount: sorted.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
         final p = sorted[i];
         return GlassCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(
             children: [
-              Icon(LucideIcons.clock, size: 16, color: context.textTertiaryColor),
+              Icon(
+                LucideIcons.clock,
+                size: 16,
+                color: context.textTertiaryColor,
+              ),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(p.title, style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                child: Text(
+                  p.title,
+                  style: AppTextStyles.bodyMedium(
+                    color: context.textPrimaryColor,
+                  ),
+                ),
               ),
-              Text('Opened ${p.lastOpened.toRelativeLabel()}', style: AppTextStyles.caption()),
+              Text(
+                'Opened ${p.lastOpened.toRelativeLabel()}',
+                style: AppTextStyles.caption(),
+              ),
             ],
           ),
         );
@@ -283,14 +361,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget _cloudList(List<PresentationModel> items) {
     return ListView.separated(
       itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
         final p = items[i];
         final (icon, color, label) = switch (p.cloudStatus) {
-          CloudStatus.synced => (LucideIcons.checkCircle2, AppColors.success, 'Synced'),
-          CloudStatus.syncing => (LucideIcons.refreshCw, AppColors.primary, 'Syncing…'),
+          CloudStatus.synced => (
+            LucideIcons.checkCircle2,
+            AppColors.success,
+            'Synced',
+          ),
+          CloudStatus.syncing => (
+            LucideIcons.refreshCw,
+            AppColors.primary,
+            'Syncing…',
+          ),
           CloudStatus.offline => (LucideIcons.cloudOff, Colors.grey, 'Offline'),
-          CloudStatus.error => (LucideIcons.alertTriangle, AppColors.danger, 'Sync failed'),
+          CloudStatus.error => (
+            LucideIcons.alertTriangle,
+            AppColors.danger,
+            'Sync failed',
+          ),
         };
         return GlassCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -299,7 +389,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               Icon(icon, size: 16, color: color),
               const SizedBox(width: 12),
               Expanded(
-                child: Text(p.title, style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                child: Text(
+                  p.title,
+                  style: AppTextStyles.bodyMedium(
+                    color: context.textPrimaryColor,
+                  ),
+                ),
               ),
               Text(label, style: AppTextStyles.caption(color: color)),
             ],
@@ -334,7 +429,11 @@ class _TabChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const _TabChip({required this.label, required this.selected, required this.onTap});
+  const _TabChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -348,11 +447,15 @@ class _TabChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: selected ? AppColors.primary : context.borderColor),
+            border: Border.all(
+              color: selected ? AppColors.primary : context.borderColor,
+            ),
           ),
           child: Text(
             label,
-            style: AppTextStyles.bodyMedium(color: selected ? Colors.white : context.textSecondaryColor),
+            style: AppTextStyles.bodyMedium(
+              color: selected ? Colors.white : context.textSecondaryColor,
+            ),
           ),
         ),
       ),

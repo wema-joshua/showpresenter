@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/extensions/formatting_extensions.dart';
 import '../../core/models/presentation_model.dart';
@@ -42,7 +43,7 @@ class _PresentationCardState extends State<PresentationCard> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [p.coverColor, p.coverColor.withOpacity(0.6)],
+          colors: [p.coverColor, p.coverColor.withValues(alpha: 0.6)],
         ),
       ),
       child: Stack(
@@ -50,7 +51,11 @@ class _PresentationCardState extends State<PresentationCard> {
           Positioned(
             right: -10,
             bottom: -14,
-            child: Icon(LucideIcons.presentation, size: 72, color: Colors.white.withOpacity(0.18)),
+            child: Icon(
+              LucideIcons.presentation,
+              size: 72,
+              color: Colors.white.withValues(alpha: 0.18),
+            ),
           ),
           Positioned(
             left: 10,
@@ -58,10 +63,13 @@ class _PresentationCardState extends State<PresentationCard> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.25),
+                color: Colors.black.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
-              child: Text(p.format.label, style: AppTextStyles.caption(color: Colors.white)),
+              child: Text(
+                p.format.label,
+                style: AppTextStyles.caption(color: Colors.white),
+              ),
             ),
           ),
         ],
@@ -99,14 +107,24 @@ class _PresentationCardState extends State<PresentationCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.title, style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                    Text(
+                      p.title,
+                      style: AppTextStyles.bodyMedium(
+                        color: context.textPrimaryColor,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text('${p.slideCount} slides · ${p.fileSizeBytes.toFileSize()}',
-                        style: AppTextStyles.caption()),
+                    Text(
+                      '${p.slideCount} slides · ${p.fileSizeBytes.toFileSize()}',
+                      style: AppTextStyles.caption(),
+                    ),
                   ],
                 ),
               ),
-              Text(p.lastOpened.toRelativeLabel(), style: AppTextStyles.caption()),
+              Text(
+                p.lastOpened.toRelativeLabel(),
+                style: AppTextStyles.caption(),
+              ),
               const SizedBox(width: 16),
               _cloudIcon(),
               const SizedBox(width: 16),
@@ -114,7 +132,9 @@ class _PresentationCardState extends State<PresentationCard> {
                 icon: Icon(
                   p.isFavorite ? LucideIcons.star : LucideIcons.star,
                   size: 16,
-                  color: p.isFavorite ? AppColors.accent : context.textTertiaryColor,
+                  color: p.isFavorite
+                      ? AppColors.accent
+                      : context.textTertiaryColor,
                 ),
                 onPressed: () => widget.onFavoriteToggle?.call(!p.isFavorite),
               ),
@@ -145,7 +165,9 @@ class _PresentationCardState extends State<PresentationCard> {
                       p.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyMedium(color: context.textPrimaryColor),
+                      style: AppTextStyles.bodyMedium(
+                        color: context.textPrimaryColor,
+                      ),
                     ),
                   ),
                   GestureDetector(
@@ -153,15 +175,25 @@ class _PresentationCardState extends State<PresentationCard> {
                     child: Icon(
                       LucideIcons.star,
                       size: 16,
-                      color: p.isFavorite ? AppColors.accent : context.textTertiaryColor,
+                      color: p.isFavorite
+                          ? AppColors.accent
+                          : context.textTertiaryColor,
                     ),
                   ),
                   if (widget.onDelete != null) ...[
                     const SizedBox(width: 6),
                     AppMenu(
-                      anchor: Icon(LucideIcons.moreVertical, size: 16, color: context.textTertiaryColor),
+                      anchor: Icon(
+                        LucideIcons.moreVertical,
+                        size: 16,
+                        color: context.textTertiaryColor,
+                      ),
                       items: [
-                        AppMenuItem(icon: LucideIcons.folderOpen, label: 'Open', onTap: () => widget.onTap?.call()),
+                        AppMenuItem(
+                          icon: LucideIcons.folderOpen,
+                          label: 'Open',
+                          onTap: () => widget.onTap?.call(),
+                        ),
                         AppMenuItem(
                           icon: LucideIcons.trash2,
                           label: 'Delete',
@@ -171,7 +203,8 @@ class _PresentationCardState extends State<PresentationCard> {
                             final confirmed = await AppDialog.confirm(
                               ctx,
                               title: 'Delete presentation?',
-                              message: '"${p.title}" will be removed from your library. This cannot be undone.',
+                              message:
+                                  '"${p.title}" will be removed from your library. This cannot be undone.',
                               confirmLabel: 'Delete',
                               danger: true,
                             );
@@ -195,14 +228,24 @@ class _PresentationCardState extends State<PresentationCard> {
                   runSpacing: 6,
                   children: p.tags
                       .take(2)
-                      .map((t) => Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: context.borderColor.withOpacity(0.4),
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                      .map(
+                        (t) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.borderColor.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: Text(
+                            t,
+                            style: AppTextStyles.caption(
+                              color: context.textSecondaryColor,
                             ),
-                            child: Text(t, style: AppTextStyles.caption(color: context.textSecondaryColor)),
-                          ))
+                          ),
+                        ),
+                      )
                       .toList(),
                 ),
               ],

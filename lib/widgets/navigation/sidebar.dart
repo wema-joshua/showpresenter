@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/constants/app_constants.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../core/providers/app_providers.dart';
@@ -34,7 +35,9 @@ class AppSidebar extends ConsumerWidget {
     return AnimatedContainer(
       duration: AppConstants.animMedium,
       curve: Curves.easeOutCubic,
-      width: collapsed ? AppConstants.sidebarCollapsedWidth : AppConstants.sidebarExpandedWidth,
+      width: collapsed
+          ? AppConstants.sidebarCollapsedWidth
+          : AppConstants.sidebarExpandedWidth,
       decoration: BoxDecoration(
         color: context.surfaceColor,
         border: Border(right: BorderSide(color: context.borderColor)),
@@ -161,8 +164,10 @@ class _NavItemState extends ConsumerState<_NavItem> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: widget.selected
-                ? color.withOpacity(0.10)
-                : (_hover ? context.borderColor.withOpacity(0.35) : Colors.transparent),
+                ? color.withValues(alpha: 0.10)
+                : (_hover
+                      ? context.borderColor.withValues(alpha: 0.35)
+                      : Colors.transparent),
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           child: Row(
@@ -175,15 +180,21 @@ class _NavItemState extends ConsumerState<_NavItem> {
                     widget.destination.label,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodyMedium(
-                      color: widget.selected ? color : context.textSecondaryColor,
+                      color: widget.selected
+                          ? color
+                          : context.textSecondaryColor,
                     ),
                   ),
                 ),
-                if (widget.accent && widget.destination == NavDestination.aiAssistant)
+                if (widget.accent &&
+                    widget.destination == NavDestination.aiAssistant)
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle),
+                    decoration: const BoxDecoration(
+                      color: AppColors.success,
+                      shape: BoxShape.circle,
+                    ),
                   ),
               ],
             ],
@@ -204,7 +215,10 @@ class _SectionDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 10, horizontal: collapsed ? 16 : 12),
+      padding: EdgeInsets.symmetric(
+        vertical: 10,
+        horizontal: collapsed ? 16 : 12,
+      ),
       child: Divider(height: 1, color: context.borderColor),
     );
   }
@@ -222,7 +236,8 @@ class _CollapseButton extends ConsumerWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: () => ref.read(sidebarCollapsedProvider.notifier).state = !collapsed,
+          onTap: () =>
+              ref.read(sidebarCollapsedProvider.notifier).state = !collapsed,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
@@ -230,7 +245,9 @@ class _CollapseButton extends ConsumerWidget {
               borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: Icon(
-              collapsed ? LucideIcons.panelLeftOpen : LucideIcons.panelLeftClose,
+              collapsed
+                  ? LucideIcons.panelLeftOpen
+                  : LucideIcons.panelLeftClose,
               size: 18,
               color: context.textSecondaryColor,
             ),

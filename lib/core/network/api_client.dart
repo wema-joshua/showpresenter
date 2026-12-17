@@ -18,14 +18,15 @@ class ApiClient {
 
   final http.Client _client = http.Client();
 
-  /// Set this after the user logs in, if/when the backend needs auth.
-  /// Left null for now since no auth flow exists yet.
+  /// Overrides the local session token if ever needed.
   String? authToken;
+
+  String? get _token => authToken ?? ApiConfig.token;
 
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        if (authToken != null) 'Authorization': 'Bearer $authToken',
+        if (_token != null) 'Authorization': 'Bearer $_token',
       };
 
   Uri _uri(String path, [Map<String, dynamic>? query]) {
@@ -73,7 +74,7 @@ class ApiClient {
     final request = http.MultipartRequest('POST', _uri(path));
     request.headers.addAll({
       'Accept': 'application/json',
-      if (authToken != null) 'Authorization': 'Bearer $authToken',
+      if (_token != null) 'Authorization': 'Bearer $_token',
     });
     if (fields != null) request.fields.addAll(fields);
     request.files.add(await http.MultipartFile.fromPath(fieldName, filePath));

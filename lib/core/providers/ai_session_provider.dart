@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models/ai_models.dart';
 import '../network/api_config.dart';
+import 'app_providers.dart';
+import 'settings_provider.dart';
 
 /// Everything the AI panel needs to render, kept in one place so the UI
 /// can watch a single provider instead of juggling five.
@@ -14,6 +16,8 @@ class AiSessionState {
   final AiInsight? insight;
   final List<ActivityEntry> activity;
   final String? error;
+  /// Slide waiting for the presenter's approval (manual confirmation).
+  final int? pendingSlide;
 
   const AiSessionState({
     this.listening = ListeningState.idle,
@@ -22,6 +26,7 @@ class AiSessionState {
     this.insight,
     this.activity = const [],
     this.error,
+    this.pendingSlide,
   });
 
   AiSessionState copyWith({
@@ -31,6 +36,9 @@ class AiSessionState {
     AiInsight? insight,
     List<ActivityEntry>? activity,
     String? error,
+    bool clearError = false,
+    int? pendingSlide,
+    bool clearPending = false,
   }) =>
       AiSessionState(
         listening: listening ?? this.listening,
@@ -38,7 +46,8 @@ class AiSessionState {
         transcript: transcript ?? this.transcript,
         insight: insight ?? this.insight,
         activity: activity ?? this.activity,
-        error: error,
+        error: clearError ? null : error ?? this.error,
+        pendingSlide: clearPending ? null : pendingSlide ?? this.pendingSlide,
       );
 }
 
@@ -61,10 +70,13 @@ class AiSessionController extends Notifier<AiSessionState> {
   WebSocketChannel? _channel;
   StreamSubscription? _sub;
   String? _presentationId;
+  Timer? _retry;
+  int? _aiTarget;
 
   @override
   AiSessionState build() {
     ref.onDispose(() {
+      _retry?.cancel();
       _sub?.cancel();
       _channel?.sink.close();
     });
@@ -73,23 +85,74 @@ class AiSessionController extends Notifier<AiSessionState> {
 
   Future<void> connect(String presentationId) async {
     if (_presentationId == presentationId && state.connected) return;
+    final changed = _presentationId != presentationId;
     await _teardown();
     _presentationId = presentationId;
-
+    if (changed) {
+      state = const AiSessionState();
+      ref.read(currentSlideIndexProvider.notifier).state = 0;
+    }
+    await _open(presentationId);
     try {
-      final uri = Uri.parse('${ApiConfig.wsBaseUrl}/ai/session/$presentationId');
-      final channel = WebSocketChannel.connect(uri);
-      _channel = channel;
-      state = state.copyWith(connected: true, error: null);
+      final settings = await ref.read(settingsProvider.future);
+      if (changed && settings['autoStartAi'] == true && state.connected) start();
+    } catch (_) {}
+  }
 
+  Future<void> _open(String presentationId) async {
+    try {
+      final uri = Uri.parse(
+          '${ApiConfig.wsBaseUrl}/ai/session/$presentationId?token=${ApiConfig.token ?? ''}');
+      final channel = WebSocketChannel.connect(uri);
+      await channel.ready;
+      if (_presentationId != presentationId) {
+        await channel.sink.close();
+        return;
+      }
+      _channel = channel;
+      state = state.copyWith(connected: true, clearError: true);
       _sub = channel.stream.listen(
         _handleMessage,
-        onError: (e) => state = state.copyWith(connected: false, error: 'Connection lost: $e'),
-        onDone: () => state = state.copyWith(connected: false, listening: ListeningState.idle),
+        onError: (_) => _lost(presentationId),
+        onDone: () => _lost(presentationId),
       );
-    } catch (e) {
-      state = state.copyWith(connected: false, error: 'Could not connect: $e');
+    } catch (_) {
+      _lost(presentationId);
     }
+  }
+
+  void _lost(String presentationId) {
+    state = state.copyWith(
+        connected: false,
+        listening: ListeningState.idle,
+        error: 'Backend connection lost. Retrying…');
+    _retry?.cancel();
+    _retry = Timer(const Duration(seconds: 2), () {
+      if (_presentationId == presentationId) _open(presentationId);
+    });
+  }
+
+  /// True once if this slide change was made by the AI, so it is not
+  /// reported back to the backend as a manual override.
+  bool consumeAiChange(int slideNumber) {
+    final fromAi = _aiTarget == slideNumber;
+    _aiTarget = null;
+    return fromAi;
+  }
+
+  void _goToSlide(int number) {
+    final index = number - 1;
+    if (ref.read(currentSlideIndexProvider) == index) return;
+    _aiTarget = number;
+    ref.read(currentSlideIndexProvider.notifier).state = index;
+  }
+
+  void acceptSuggestion() {
+    final number = state.pendingSlide;
+    if (number == null) return;
+    ref.read(currentSlideIndexProvider.notifier).state = number - 1;
+    manualOverride(number);
+    state = state.copyWith(clearPending: true);
   }
 
   void _handleMessage(dynamic raw) {
@@ -98,7 +161,17 @@ class AiSessionController extends Notifier<AiSessionState> {
       switch (json['type']) {
         case 'transcript':
           final line = TranscriptLine.fromJson(json['line'] as Map<String, dynamic>);
-          state = state.copyWith(transcript: [...state.transcript, line]);
+          // Partial results reuse an id and replace the earlier text.
+          final lines = [...state.transcript.where((l) => l.id != line.id), line];
+          state = state.copyWith(
+              transcript: lines.length > 50 ? lines.sublist(lines.length - 50) : lines);
+        case 'slide_transition':
+          state = state.copyWith(clearPending: true);
+          _goToSlide(json['toSlide'] as int);
+        case 'suggestion':
+          state = state.copyWith(pendingSlide: json['toSlide'] as int);
+        case 'error':
+          state = state.copyWith(error: json['message'] as String?);
         case 'insight':
           state = state.copyWith(insight: AiInsight.fromJson(json));
         case 'activity':
@@ -128,31 +201,25 @@ class AiSessionController extends Notifier<AiSessionState> {
     } catch (_) {}
   }
 
+  // The listening state is only ever set by the server.
   void start() {
+    state = state.copyWith(clearError: true);
+    manualOverride(ref.read(currentSlideIndexProvider) + 1);
     _send({'type': 'control', 'action': 'start'});
-    state = state.copyWith(listening: ListeningState.listening);
   }
 
-  void stop() {
-    _send({'type': 'control', 'action': 'stop'});
-    state = state.copyWith(listening: ListeningState.idle);
-  }
+  void stop() => _send({'type': 'control', 'action': 'stop'});
 
-  void pause() {
-    _send({'type': 'control', 'action': 'pause'});
-    state = state.copyWith(listening: ListeningState.paused);
-  }
+  void pause() => _send({'type': 'control', 'action': 'pause'});
 
-  void resume() {
-    _send({'type': 'control', 'action': 'resume'});
-    state = state.copyWith(listening: ListeningState.listening);
-  }
+  void resume() => _send({'type': 'control', 'action': 'resume'});
 
   void rebuildIndex() => _send({'type': 'control', 'action': 'rebuild_index'});
 
   void manualOverride(int slideNumber) => _send({'type': 'override', 'slideNumber': slideNumber});
 
   Future<void> _teardown() async {
+    _retry?.cancel();
     await _sub?.cancel();
     await _channel?.sink.close();
     _channel = null;

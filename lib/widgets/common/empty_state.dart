@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/theme/app_text_styles.dart';
 import 'app_button.dart';
@@ -33,13 +34,16 @@ class AppEmptyState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: context.borderColor.withOpacity(0.35),
+                color: context.borderColor.withValues(alpha: 0.35),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 26, color: context.textTertiaryColor),
             ),
             const SizedBox(height: 20),
-            Text(title, style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+            Text(
+              title,
+              style: AppTextStyles.subheading(color: context.textPrimaryColor),
+            ),
             const SizedBox(height: 6),
             SizedBox(
               width: 320,

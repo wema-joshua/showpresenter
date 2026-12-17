@@ -54,12 +54,18 @@ class AppColors {
   );
 
   static LinearGradient glassGradient({bool dark = false}) => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: dark
-            ? [Colors.white.withOpacity(0.06), Colors.white.withOpacity(0.02)]
-            : [Colors.white.withOpacity(0.85), Colors.white.withOpacity(0.55)],
-      );
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: dark
+        ? [
+            Colors.white.withValues(alpha: 0.06),
+            Colors.white.withValues(alpha: 0.02),
+          ]
+        : [
+            Colors.white.withValues(alpha: 0.85),
+            Colors.white.withValues(alpha: 0.55),
+          ],
+  );
 
   /// Confidence-score color ramp used across the AI panel.
   static Color confidenceColor(double confidence) {

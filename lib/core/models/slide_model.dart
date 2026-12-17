@@ -27,26 +27,28 @@ class SlideModel {
   });
 
   factory SlideModel.fromJson(Map<String, dynamic> json) => SlideModel(
-        id: json['id'] as String,
-        number: json['number'] as int,
-        title: json['title'] as String,
-        subtitle: json['subtitle'] as String?,
-        keywords: (json['keywords'] as List?)?.map((e) => e as String).toList() ?? const [],
-        accentColor: Color(json['accentColor'] as int? ?? 0xFF2563EB),
-        layout: json['layout'] as String? ?? 'bullets',
-        thumbnailUrl: json['thumbnailUrl'] as String?,
-        notes: json['notes'] as String?,
-      );
+    id: json['id'] as String,
+    number: json['number'] as int,
+    title: json['title'] as String,
+    subtitle: json['subtitle'] as String?,
+    keywords:
+        (json['keywords'] as List?)?.map((e) => e as String).toList() ??
+        const [],
+    accentColor: Color(json['accentColor'] as int? ?? 0xFF2563EB),
+    layout: json['layout'] as String? ?? 'bullets',
+    thumbnailUrl: json['thumbnailUrl'] as String?,
+    notes: json['notes'] as String?,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'number': number,
-        'title': title,
-        'subtitle': subtitle,
-        'keywords': keywords,
-        'accentColor': accentColor.value,
-        'layout': layout,
-        'thumbnailUrl': thumbnailUrl,
-        'notes': notes,
-      };
+    'id': id,
+    'number': number,
+    'title': title,
+    'subtitle': subtitle,
+    'keywords': keywords,
+    'accentColor': accentColor.toARGB32(),
+    'layout': layout,
+    'thumbnailUrl': thumbnailUrl,
+    'notes': notes,
+  };
 }

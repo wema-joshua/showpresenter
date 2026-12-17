@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/constants/app_constants.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../core/theme/app_colors.dart';
@@ -39,7 +40,7 @@ class _UploadCardState extends State<UploadCard> {
         padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 24),
         decoration: BoxDecoration(
           color: active
-              ? AppColors.primary.withOpacity(0.05)
+              ? AppColors.primary.withValues(alpha: 0.05)
               : context.surfaceColor,
           borderRadius: BorderRadius.circular(AppRadius.xl),
           border: Border.all(
@@ -59,18 +60,31 @@ class _UploadCardState extends State<UploadCard> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: active ? AppShadows.glow(AppColors.primary) : null,
               ),
-              child: const Icon(LucideIcons.uploadCloud, color: Colors.white, size: 30),
+              child: const Icon(
+                LucideIcons.uploadCloud,
+                color: Colors.white,
+                size: 30,
+              ),
             ),
             const SizedBox(height: 22),
-            Text('Drag & drop your presentation here',
-                style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+            Text(
+              'Drag & drop your presentation here',
+              style: AppTextStyles.subheading(color: context.textPrimaryColor),
+            ),
             const SizedBox(height: 6),
-            Text('or choose a file from your computer', style: AppTextStyles.body()),
+            Text(
+              'or choose a file from your computer',
+              style: AppTextStyles.body(),
+            ),
             const SizedBox(height: 22),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppButton(label: 'Browse Files', icon: LucideIcons.folderOpen, onPressed: widget.onBrowse),
+                AppButton(
+                  label: 'Browse Files',
+                  icon: LucideIcons.folderOpen,
+                  onPressed: widget.onBrowse,
+                ),
                 const SizedBox(width: 10),
                 AppButton(
                   label: 'Recent Files',
@@ -86,14 +100,24 @@ class _UploadCardState extends State<UploadCard> {
               spacing: 8,
               runSpacing: 8,
               children: AppConstants.supportedFormats
-                  .map((f) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: context.borderColor.withOpacity(0.35),
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                  .map(
+                    (f) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.borderColor.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        f,
+                        style: AppTextStyles.caption(
+                          color: context.textSecondaryColor,
                         ),
-                        child: Text(f, style: AppTextStyles.caption(color: context.textSecondaryColor)),
-                      ))
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
           ],

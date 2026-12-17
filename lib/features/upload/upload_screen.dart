@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/extensions/context_extensions.dart';
 import '../../core/extensions/formatting_extensions.dart';
 import '../../core/providers/app_providers.dart';
@@ -31,13 +32,21 @@ class UploadScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Upload a Presentation', style: AppTextStyles.displayMd(color: context.textPrimaryColor)),
+            Text(
+              'Upload a Presentation',
+              style: AppTextStyles.displayMd(color: context.textPrimaryColor),
+            ),
             const SizedBox(height: 4),
-            Text('Show will read your slides and prepare them for AI-driven presenting.',
-                style: AppTextStyles.body()),
+            Text(
+              'Show will read your slides and prepare them for AI-driven presenting.',
+              style: AppTextStyles.body(),
+            ),
             const SizedBox(height: 24),
             if (upload.stage == null)
-              UploadCard(onBrowse: () => ref.read(uploadControllerProvider.notifier).pickAndUpload())
+              UploadCard(
+                onBrowse: () =>
+                    ref.read(uploadControllerProvider.notifier).pickAndUpload(),
+              )
             else
               _ProgressCard(
                 state: upload,
@@ -46,11 +55,16 @@ class UploadScreen extends ConsumerWidget {
                   ref.read(uploadControllerProvider.notifier).reset();
                   if (id != null) context.go('/workspace/$id');
                 },
-                onRetry: () => ref.read(uploadControllerProvider.notifier).pickAndUpload(),
-                onDismiss: () => ref.read(uploadControllerProvider.notifier).reset(),
+                onRetry: () =>
+                    ref.read(uploadControllerProvider.notifier).pickAndUpload(),
+                onDismiss: () =>
+                    ref.read(uploadControllerProvider.notifier).reset(),
               ),
             const SizedBox(height: 32),
-            Text('Recent Files', style: AppTextStyles.subheading(color: context.textPrimaryColor)),
+            Text(
+              'Recent Files',
+              style: AppTextStyles.subheading(color: context.textPrimaryColor),
+            ),
             const SizedBox(height: 12),
             recent.when(
               loading: () => Column(
@@ -69,51 +83,69 @@ class UploadScreen extends ConsumerWidget {
               ),
               data: (list) {
                 if (list.isEmpty) {
-                  return Text('Nothing uploaded yet.', style: AppTextStyles.body());
+                  return Text(
+                    'Nothing uploaded yet.',
+                    style: AppTextStyles.body(),
+                  );
                 }
                 return Column(
                   children: list
                       .take(3)
-                      .map((p) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: GlassCard(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: BoxDecoration(
-                                      color: p.coverColor.withOpacity(0.15),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Icon(LucideIcons.fileText, size: 18, color: p.coverColor),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(p.title,
-                                            style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${p.slideCount} slides · ${p.fileSizeBytes.toFileSize()} · ${p.lastModified.toRelativeLabel()}',
-                                          style: AppTextStyles.caption(),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  AppButton(
-                                    label: 'Open',
-                                    variant: AppButtonVariant.secondary,
-                                    compact: true,
-                                    onPressed: () => context.go('/workspace/${p.id}'),
-                                  ),
-                                ],
-                              ),
+                      .map(
+                        (p) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: GlassCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
                             ),
-                          ))
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: p.coverColor.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    LucideIcons.fileText,
+                                    size: 18,
+                                    color: p.coverColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        p.title,
+                                        style: AppTextStyles.bodyMedium(
+                                          color: context.textPrimaryColor,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${p.slideCount} slides · ${p.fileSizeBytes.toFileSize()} · ${p.lastModified.toRelativeLabel()}',
+                                        style: AppTextStyles.caption(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                AppButton(
+                                  label: 'Open',
+                                  variant: AppButtonVariant.secondary,
+                                  compact: true,
+                                  onPressed: () =>
+                                      context.go('/workspace/${p.id}'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
                       .toList(),
                 );
               },
@@ -147,8 +179,10 @@ class _ProgressCard extends StatelessWidget {
     final label = isFailed
         ? (state.error ?? 'Upload failed')
         : isDone
-            ? 'Ready to present'
-            : (isAnalyzing ? 'Analyzing slides & building AI index…' : 'Uploading…');
+        ? 'Ready to present'
+        : (isAnalyzing
+              ? 'Analyzing slides & building AI index…'
+              : 'Uploading…');
 
     return GlassCard(
       padding: const EdgeInsets.all(24),
@@ -161,15 +195,24 @@ class _ProgressCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: (isFailed ? AppColors.danger : (isDone ? AppColors.success : AppColors.primary))
-                      .withOpacity(0.12),
+                  color:
+                      (isFailed
+                              ? AppColors.danger
+                              : (isDone
+                                    ? AppColors.success
+                                    : AppColors.primary))
+                          .withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   isFailed
                       ? LucideIcons.alertTriangle
-                      : (isDone ? LucideIcons.checkCircle2 : LucideIcons.fileText),
-                  color: isFailed ? AppColors.danger : (isDone ? AppColors.success : AppColors.primary),
+                      : (isDone
+                            ? LucideIcons.checkCircle2
+                            : LucideIcons.fileText),
+                  color: isFailed
+                      ? AppColors.danger
+                      : (isDone ? AppColors.success : AppColors.primary),
                 ),
               ),
               const SizedBox(width: 14),
@@ -177,18 +220,37 @@ class _ProgressCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(state.fileName ?? 'Presentation',
-                        style: AppTextStyles.bodyMedium(color: context.textPrimaryColor)),
+                    Text(
+                      state.fileName ?? 'Presentation',
+                      style: AppTextStyles.bodyMedium(
+                        color: context.textPrimaryColor,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(label, style: AppTextStyles.body()),
                   ],
                 ),
               ),
-              if (isDone) AppButton(label: 'Open Presentation', icon: LucideIcons.arrowRight, onPressed: onOpen),
+              if (isDone)
+                AppButton(
+                  label: 'Open Presentation',
+                  icon: LucideIcons.arrowRight,
+                  onPressed: onOpen,
+                ),
               if (isFailed) ...[
-                AppButton(label: 'Retry', variant: AppButtonVariant.secondary, compact: true, onPressed: onRetry),
+                AppButton(
+                  label: 'Retry',
+                  variant: AppButtonVariant.secondary,
+                  compact: true,
+                  onPressed: onRetry,
+                ),
                 const SizedBox(width: 8),
-                AppButton(label: 'Dismiss', variant: AppButtonVariant.ghost, compact: true, onPressed: onDismiss),
+                AppButton(
+                  label: 'Dismiss',
+                  variant: AppButtonVariant.ghost,
+                  compact: true,
+                  onPressed: onDismiss,
+                ),
               ],
             ],
           ),
@@ -200,13 +262,18 @@ class _ProgressCard extends StatelessWidget {
                 value: isDone ? 1 : state.progress,
                 minHeight: 8,
                 backgroundColor: context.borderColor,
-                valueColor: AlwaysStoppedAnimation(isAnalyzing ? AppColors.accent : AppColors.primary),
+                valueColor: AlwaysStoppedAnimation(
+                  isAnalyzing ? AppColors.accent : AppColors.primary,
+                ),
               ),
             ),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerRight,
-              child: Text('${(state.progress * 100).round()}%', style: AppTextStyles.caption()),
+              child: Text(
+                '${(state.progress * 100).round()}%',
+                style: AppTextStyles.caption(),
+              ),
             ),
           ],
         ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../core/constants/app_constants.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../core/providers/app_providers.dart';
@@ -26,7 +27,8 @@ class TopNavBar extends ConsumerWidget {
     // of the current location so the title only ever shows real, fetched
     // data instead of stale state left over from a previous screen.
     final location = GoRouterState.of(context).uri;
-    final workspaceMatch = RegExp(r'^/workspace/([^/]+)').firstMatch(location.path);
+    final workspaceMatch = RegExp(r'^/workspace/([^/]+)')
+        .firstMatch(location.path);
     final openPresentationId = workspaceMatch?.group(1);
 
     return Container(
@@ -41,9 +43,15 @@ class TopNavBar extends ConsumerWidget {
           _Logo(),
           const SizedBox(width: 24),
           if (openPresentationId != null)
-            Flexible(child: _OpenPresentationLabel(presentationId: openPresentationId)),
+            Flexible(
+              child: _OpenPresentationLabel(presentationId: openPresentationId),
+            ),
           const Spacer(),
-          AppSearchBar(width: 320, readOnly: true, onTap: () => SearchOverlay.show(context)),
+          AppSearchBar(
+            width: 320,
+            readOnly: true,
+            onTap: () => SearchOverlay.show(context),
+          ),
           const SizedBox(width: 16),
           _AiStatusPill(enabled: aiMode),
           const SizedBox(width: 14),
@@ -78,12 +86,22 @@ class _OpenPresentationLabel extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(LucideIcons.presentation, size: 15, color: context.textTertiaryColor),
+        Icon(
+          LucideIcons.presentation,
+          size: 15,
+          color: context.textTertiaryColor,
+        ),
         const SizedBox(width: 6),
         Flexible(
           child: presentation.when(
-            loading: () => Text('Loading…', style: AppTextStyles.bodyMedium(color: context.textTertiaryColor)),
-            error: (e, _) => Text('Unknown presentation', style: AppTextStyles.bodyMedium(color: context.textTertiaryColor)),
+            loading: () => Text(
+              'Loading…',
+              style: AppTextStyles.bodyMedium(color: context.textTertiaryColor),
+            ),
+            error: (e, _) => Text(
+              'Unknown presentation',
+              style: AppTextStyles.bodyMedium(color: context.textTertiaryColor),
+            ),
             data: (p) => Text(
               p.title,
               overflow: TextOverflow.ellipsis,
@@ -109,10 +127,17 @@ class _Logo extends StatelessWidget {
             gradient: AppColors.brandGradient,
             borderRadius: BorderRadius.circular(9),
           ),
-          child: const Icon(LucideIcons.sparkles, color: Colors.white, size: 17),
+          child: const Icon(
+            LucideIcons.sparkles,
+            color: Colors.white,
+            size: 17,
+          ),
         ),
         const SizedBox(width: 10),
-        Text(AppConstants.appName, style: AppTextStyles.heading(color: context.textPrimaryColor)),
+        Text(
+          AppConstants.appName,
+          style: AppTextStyles.heading(color: context.textPrimaryColor),
+        ),
       ],
     );
   }
@@ -128,9 +153,9 @@ class _AiStatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.10),
+        color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: color.withOpacity(0.35)),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -143,7 +168,8 @@ class _AiStatusPill extends StatelessWidget {
           const SizedBox(width: 7),
           Text(
             enabled ? 'AI Listening' : 'AI Idle',
-            style: AppTextStyles.caption(color: color).copyWith(fontWeight: FontWeight.w600),
+            style: AppTextStyles.caption(color: color)
+                .copyWith(fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -186,12 +212,19 @@ class _IconBadgeButton extends StatelessWidget {
                     top: -3,
                     child: Container(
                       padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
-                      constraints: const BoxConstraints(minWidth: 15, minHeight: 15),
+                      decoration: const BoxDecoration(
+                        color: AppColors.danger,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 15,
+                        minHeight: 15,
+                      ),
                       child: Text(
                         '$badgeCount',
                         textAlign: TextAlign.center,
-                        style: AppTextStyles.caption(color: Colors.white).copyWith(fontSize: 9),
+                        style: AppTextStyles.caption(color: Colors.white)
+                            .copyWith(fontSize: 9),
                       ),
                     ),
                   ),

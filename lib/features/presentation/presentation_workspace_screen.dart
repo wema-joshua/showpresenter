@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:window_manager/window_manager.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../core/models/presentation_model.dart';
 import '../../core/models/slide_model.dart';
 import '../../core/providers/ai_session_provider.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/providers/display_providers.dart';
-import '../../core/services/projector_channel.dart';
+import '../../core/providers/presentation_display_manager.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/common/app_floating_button.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/glass_card.dart';
+import '../../widgets/presentation/slide_image.dart';
 import '../ai_assistant/ai_assistant_panel_content.dart';
 import 'widgets/external_display_control.dart';
 import 'widgets/slide_panel.dart';
@@ -23,17 +24,6 @@ import 'widgets/viewer_toolbar.dart';
 class PresentationWorkspaceScreen extends ConsumerWidget {
   final String presentationId;
   const PresentationWorkspaceScreen({super.key, required this.presentationId});
-
-  /// Builds the plain-Map payload sent across the window boundary to the
-  /// projector process. Kept intentionally tiny and JSON-friendly (a
-  /// [Color] becomes its raw int value) since it has to survive
-  /// `jsonEncode`/platform-channel serialization.
-  static Map<String, dynamic> _slidePayload(SlideModel? slide) => {
-        'number': slide?.number,
-        'title': slide?.title ?? 'Waiting for presenter…',
-        'subtitle': slide?.subtitle,
-        'accentColor': (slide?.accentColor ?? AppColors.primary).value,
-      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,18 +67,24 @@ class _WorkspaceBody extends ConsumerWidget {
 
     final slide = slides.isNotEmpty ? slides[currentIndex] : null;
 
-    // Whenever the current slide changes — from the toolbar, the slide
-    // panel, or anywhere else — push it to the projector window if one
-    // is open, and let the backend know a manual navigation happened.
+    // Report manual slide changes to the AI. The audience window is kept
+    // in step by the presentation display manager.
     ref.listen<int>(currentSlideIndexProvider, (previous, next) {
       if (slides.isEmpty) return;
       final idx = next.clamp(0, slides.length - 1).toInt();
-      final windowId = ref.read(projectorWindowIdProvider);
-      if (windowId != null) {
-        ProjectorChannel.sendSlideUpdate(windowId.toString(), PresentationWorkspaceScreen._slidePayload(slides[idx]));
+      final session = ref.read(aiSessionProvider.notifier);
+      if (!session.consumeAiChange(slides[idx].number)) {
+        session.manualOverride(slides[idx].number);
       }
-      ref.read(aiSessionProvider.notifier).manualOverride(slides[idx].number);
     });
+
+    // A presentation left running must not follow a different deck.
+    final output = ref.watch(presentationDisplayProvider);
+    if (output.mode != OutputMode.idle && output.presentationId != presentationId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(presentationDisplayProvider.notifier).stop();
+      });
+    }
 
     void goTo(int index) =>
         ref.read(currentSlideIndexProvider.notifier).state = index.clamp(0, slides.isEmpty ? 0 : slides.length - 1);
@@ -135,10 +131,18 @@ class _WorkspaceBody extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              ExternalDisplayControl(currentSlidePayload: () => PresentationWorkspaceScreen._slidePayload(slide)),
+              ExternalDisplayControl(presentationId: presentationId, slides: slides),
             ],
           ),
           const SizedBox(height: 12),
+          if (slides.isNotEmpty && slides.every((s) => s.thumbnailUrl == null))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'No slide pictures for this file. Install LibreOffice and upload it again, or upload it as a PDF.',
+                style: AppTextStyles.caption(color: AppColors.danger),
+              ),
+            ),
           if (slides.isEmpty)
             Expanded(
               child: AppEmptyState(
@@ -164,7 +168,10 @@ class _WorkspaceBody extends ConsumerWidget {
               onZoomIn: () => ref.read(zoomLevelProvider.notifier).state = (zoom + 0.1).clamp(0.5, 2.0).toDouble(),
               onZoomOut: () => ref.read(zoomLevelProvider.notifier).state = (zoom - 0.1).clamp(0.5, 2.0).toDouble(),
               onFitWidth: () => ref.read(zoomLevelProvider.notifier).state = 1.0,
-              onFullscreen: () {},
+              onFullscreen: () async {
+                await windowManager.ensureInitialized();
+                await windowManager.setFullScreen(!await windowManager.isFullScreen());
+              },
               onPresenterMode: (v) => ref.read(presenterModeProvider.notifier).state = v,
               onAiMode: (v) => ref.read(aiModeEnabledProvider.notifier).state = v,
               onNotes: (v) => ref.read(notesVisibleProvider.notifier).state = v,
@@ -280,60 +287,16 @@ class _SlideCanvas extends StatelessWidget {
             aspectRatio: 16 / 9,
             child: Padding(
               padding: const EdgeInsets.all(28),
-              child: slide?.thumbnailUrl != null
-                  ? ClipRRect(
+              child: slide == null
+                  ? Center(child: Text('No slide selected', style: AppTextStyles.subheading()))
+                  : ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      child: Image.network(
-                        slide!.thumbnailUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, _, __) => _fallbackSlide(context),
-                      ),
-                    )
-                  : _fallbackSlide(context),
+                      child: SlideImage(url: slide!.thumbnailUrl, number: slide!.number),
+                    ),
             ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _fallbackSlide(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: slide == null
-              ? [AppColors.border, AppColors.border]
-              : [slide!.accentColor, slide!.accentColor.withOpacity(0.65)],
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadows.soft,
-      ),
-      padding: const EdgeInsets.all(40),
-      alignment: Alignment.centerLeft,
-      child: slide == null
-          ? Text('No slide selected', style: AppTextStyles.subheading(color: Colors.white))
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Slide ${slide!.number}',
-                  style: AppTextStyles.overline(color: Colors.white.withOpacity(0.75)),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  slide!.title,
-                  style: AppTextStyles.displayMd(color: Colors.white),
-                ),
-                if (slide!.subtitle != null) ...[
-                  const SizedBox(height: 8),
-                  Text(slide!.subtitle!,
-                      style: AppTextStyles.bodyLg(color: Colors.white.withOpacity(0.85))),
-                ],
-              ],
-            ),
     );
   }
 }
